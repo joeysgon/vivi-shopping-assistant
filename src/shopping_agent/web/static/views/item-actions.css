@@ -1,0 +1,10 @@
+﻿/* item-actions.css - action row on every product card (task 5.1). Colours come only from variables. */
+.action-row {
+  position: sticky; top: 0; z-index: 5;
+  display: flex; flex-wrap: wrap; gap: 8px;
+  padding: 8px 0; background: var(--card);
+  border-bottom: 1px solid var(--border);
+}
+.action-row .btn { min-height: 44px; }
+.hidden-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 8px 0; }
+.hidden-note p { margin: 0; }

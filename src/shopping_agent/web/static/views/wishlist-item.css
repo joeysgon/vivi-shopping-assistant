@@ -1,0 +1,25 @@
+/* Layout for the Wishlist and Item screens (colours come from style.css). */
+.wi-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.wi-card { display: grid; gap: 8px; text-decoration: none; color: inherit; }
+.wi-card:hover { border-color: var(--accent); }
+.wi-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; justify-content: space-between; }
+.wi-name { margin: 0; font-size: 1.15rem; }
+.wi-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.wi-facts, .item-price { margin: 0; }
+.wi-sort { max-width: 260px; margin-bottom: 16px; }
+
+.item-view { display: grid; gap: 16px; }
+.item-header { display: grid; gap: 4px; }
+.item-verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.price-strip { display: grid; gap: 8px; }
+.option-list { display: grid; gap: 12px; }
+.option-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.option-head h3 { margin: 0; }
+.option-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.store-link { display: inline-flex; align-items: center; gap: 4px; }
+.option-details[hidden] { display: none; }
+.item-actions, .form-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.item-research { display: grid; gap: 8px; }
+.btn-big { font-size: 1.2rem; padding: 16px 24px; min-height: 56px; }
+.progress-lines { margin: 0; padding-left: 20px; }
+.item-form { display: grid; gap: 12px; }

@@ -1,0 +1,19 @@
+# Real settings and secrets (never commit these)
+.env
+
+# Your personal wishlist data
+data/wishlist.json
+data/preferences.json
+data/reports.json
+data/purchases.json
+
+# Python virtual environment and caches
+.venv
+__pycache__/
+*.pyc
+.pytest_cache/
+.hypothesis/
+
+# Any other local data file
+data/*.json
+node_modules/

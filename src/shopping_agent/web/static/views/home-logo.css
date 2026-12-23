@@ -1,0 +1,7 @@
+/* Logo in the Home welcome card: 64px (overrides the 38px header size) and centred. */
+.empty-state .brand-logo {
+  display: block;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 12px;
+}
