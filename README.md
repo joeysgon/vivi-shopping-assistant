@@ -12,6 +12,23 @@ Vivi was built step by step with Kiro spec-driven development: requirements, the
 - [UI/UX plan](docs/ui-ux-plan.md): the dashboard design written before it was built.
 - [The three specs](.kiro/specs): `shopping-assistant-mvp`, `shopping-dashboard-ui`, `vivi-ui-update` and `receipt-vault`, each with requirements, design and tasks.
 
+## Quick start with desktop icons (Windows)
+
+After the first setup you do not need to type commands. Two icons on the Windows desktop do it for you:
+
+| Icon | What it does |
+|---|---|
+| **Vivi** | Starts Vivi and opens http://127.0.0.1:8000 in your browser. The window also tells you if your AWS login is still active. Keep the window open while you use Vivi; close it to stop Vivi. |
+| **Vivi - AWS login** | Runs `aws login`. Needed only for **Research** and the **Assistant chat**, when the window says the session expired. No restart of Vivi is needed. |
+
+To create or recreate the icons, run this once in Windows PowerShell:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "\\wsl.localhost\Ubuntu-24.04\home\joeysg\shopping-agent\scripts\install-desktop-icons.ps1"
+```
+
+The icons run `scripts/start-vivi.sh` and `scripts/aws-login.sh`. The icon picture is drawn from the Vivi logo by `scripts/make_icon.py`.
+
 ## 1. Set up the project
 
 You need [uv](https://docs.astral.sh/uv/) (it installs Python 3.12+ for you if needed).
