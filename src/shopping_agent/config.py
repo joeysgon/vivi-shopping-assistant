@@ -43,6 +43,7 @@ class Settings:
     research_time_limit_seconds: int = 360  # from RESEARCH_TIME_LIMIT_SECONDS
     research_max_page_reads: int = 20  # from RESEARCH_MAX_PAGE_READS
     research_max_searches: int = 25  # from RESEARCH_MAX_SEARCHES
+    receipt_max_mb: int = 10  # from RECEIPT_MAX_MB (biggest receipt file, in MB)
 
 
 def _get_positive_int(name: str, default: int) -> int:
@@ -77,6 +78,7 @@ def load_settings() -> Settings:
         research_time_limit_seconds=_get_positive_int("RESEARCH_TIME_LIMIT_SECONDS", 360),
         research_max_page_reads=_get_positive_int("RESEARCH_MAX_PAGE_READS", 20),
         research_max_searches=_get_positive_int("RESEARCH_MAX_SEARCHES", 25),
+        receipt_max_mb=_get_positive_int("RECEIPT_MAX_MB", 10),
     )
 
 

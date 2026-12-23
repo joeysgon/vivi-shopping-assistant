@@ -1,10 +1,15 @@
 // purchases.js - the Purchases screen (#/purchases).
 // Shows what the user bought: totals per year, search, store filter, edit and delete.
-// Nothing here buys anything and nothing is uploaded.
+// Each purchase can have one receipt attached (add, view, download, replace, delete).
+// Nothing here buys anything.
+// "#/purchases?receipt=<id>" shows an "Add your receipt?" card for that purchase.
 import { el, clear, externalLink, safeUrl } from "/dom.js";
 import { t } from "/i18n.js";
 import { apiGet, apiPut, apiDelete } from "/api.js";
-import { button, card, sectionTitle, emptyState, loadingBox, errorBox, formField, fieldError, confirmDialog } from "/components.js";
+import {
+  button, card, sectionTitle, emptyState, loadingBox, errorBox, formField, fieldError, confirmDialog,
+  receiptPanel,
+} from "/components.js";
 
 // Kept at module level so a language switch (which calls render again) loses nothing.
 const state = {
@@ -15,8 +20,10 @@ const state = {
   deleted: false, // show the "back on the wishlist" note after a delete
 };
 
-export async function render(container) {
+export async function render(container, params) {
   clear(container);
+  // Id from "?receipt=<id>" (null when missing).
+  const promptId = params && params.query ? params.query.get("receipt") : null;
   const message = el("p", { class: "muted", attrs: { role: "status" }, text: state.deleted ? t("purchases_deleted_back") : "" });
   const content = el("div", {});
   container.appendChild(el("h1", { class: "page-title", text: t("purchases_title") }));
@@ -45,6 +52,8 @@ export async function render(container) {
   function draw(data) {
     clear(content);
     const filtering = state.search !== "" || state.store !== "";
+    const prompted = promptId ? (data.records || []).find((r) => r.id === promptId) : null;
+    if (prompted) content.appendChild(receiptPrompt(prompted));
     content.appendChild(filterForm(data.stores || []));
 
     if (!data.records.length && !filtering && !(data.stores || []).length) {
@@ -74,6 +83,17 @@ export async function render(container) {
       data.records.map((record) => el("li", {}, recordCard(record)))));
   }
 
+  // "Add your receipt?" card. Both buttons leave the query out of the address.
+  function receiptPrompt(record) {
+    const leave = () => { location.hash = "#/purchases"; };
+    return card(
+      el("h2", { text: t("receipt_add_prompt_title") }),
+      el("p", { text: t("receipt_add_prompt_text") }),
+      el("p", { class: "muted", text: record.product_name + " · " + record.store_name }),
+      receiptPanel(record, leave),
+      el("div", { class: "row-actions" }, button(t("btn_not_now"), { onClick: leave })));
+  }
+
   // Search box and store filter. Submitting (or changing the select) fetches again.
   function filterForm(stores) {
     const search = formField({ id: "purchases-search", label: t("purchases_search"), type: "search", value: state.search });
@@ -100,6 +120,8 @@ export async function render(container) {
       el("h3", { text: record.product_name }),
       el("p", { class: "muted", text: record.store_name + " · " + record.purchased_on }),
       el("p", {}, el("strong", { text: record.price_display })),
+      // After an upload or delete, load the list again (search and filter stay).
+      receiptPanel(record, () => load()),
       // Only records that remember a store link get the button (externalLink checks http/https).
       safeUrl(record.product_link)
         ? externalLink(record.product_link, t("btn_open_purchase_store"), "btn btn-secondary")
@@ -154,7 +176,9 @@ export async function render(container) {
   }
 
   async function remove(record) {
-    const ok = await confirmDialog(t("confirm_remove_purchase"), t("purchases_delete"));
+    // Warn that the receipt goes too, when there is one.
+    const question = record.receipt ? t("confirm_remove_purchase_with_receipt") : t("confirm_remove_purchase");
+    const ok = await confirmDialog(question, t("purchases_delete"));
     if (!ok) return;
     try {
       await apiDelete("/api/purchases/" + encodeURIComponent(record.id));

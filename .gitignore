@@ -6,6 +6,7 @@ data/wishlist.json
 data/preferences.json
 data/reports.json
 data/purchases.json
+data/receipts/
 
 # Python virtual environment and caches
 .venv

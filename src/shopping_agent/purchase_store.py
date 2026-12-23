@@ -1,13 +1,24 @@
 """Saved purchases ("I bought this") kept in a small JSON file."""
 
 import math
+import threading
+import unicodedata
 import uuid
 from datetime import date, datetime
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ValidationError
 
 from shopping_agent.jsonio import JsonFileError, read_json, write_json
+from shopping_agent.report import format_price
+
+if TYPE_CHECKING:
+    from shopping_agent.receipt_store import ReceiptStore
+
+# Two web requests can arrive at the same time. This lock makes them take turns
+# when they read, change and write purchases.json.
+_LOCK = threading.Lock()
 
 
 class PurchaseFileError(Exception):
@@ -23,6 +34,16 @@ class PurchaseValidationError(ValueError):
         self.message = message
 
 
+class ReceiptInfo(BaseModel):
+    """The receipt file that belongs to one purchase."""
+
+    stored_name: str  # name inside data/receipts/, never shown to the user
+    original_name: str  # cleaned name of the uploaded file
+    content_type: str
+    size: int  # bytes
+    uploaded_at: str  # YYYY-MM-DD HH:MM
+
+
 class PurchaseRecord(BaseModel):
     id: str
     item_id: str
@@ -31,11 +52,20 @@ class PurchaseRecord(BaseModel):
     price: float
     currency: str = "NOK"
     purchased_on: str  # YYYY-MM-DD
-    receipt: str | None = None  # reserved for later, stays None
+    receipt: ReceiptInfo | None = None  # old files have null: they load as None
     # Which researched option was bought. Old files have neither: they load as None.
     product_link: str | None = None
     option_index: int | None = None
     created_at: str  # YYYY-MM-DD HH:MM
+
+
+def clean_filename(raw: str | None, kind: str) -> str:
+    """Make an uploaded file name safe to show: no folders, no hidden characters."""
+    name = (raw or "").replace("\\", "/").split("/")[-1]
+    # Remove control characters (category Cc) and invisible format characters (Cf).
+    name = "".join(c for c in name if unicodedata.category(c) not in ("Cc", "Cf"))
+    name = name.strip(" .")[:200].strip(" .")
+    return name or f"receipt.{kind}"
 
 
 def validate_purchase(
@@ -121,6 +151,14 @@ class PurchaseStore:
         option_index: int | None = None,
     ) -> PurchaseRecord:
         store, value, day = validate_purchase(store_name, price, purchased_on)
+        with _LOCK:
+            return self._add_locked(
+                item_id, product_name, store, value, day, product_link, option_index
+            )
+
+    def _add_locked(
+        self, item_id, product_name, store, value, day, product_link, option_index
+    ) -> PurchaseRecord:
         records = self._load()
         record = PurchaseRecord(
             id=str(uuid.uuid4()),
@@ -141,6 +179,10 @@ class PurchaseStore:
         unknown = set(fields) - {"store_name", "price", "purchased_on"}
         if unknown:
             raise ValueError(f"Cannot change: {', '.join(sorted(unknown))}")
+        with _LOCK:
+            return self._update_locked(record_id, fields)
+
+    def _update_locked(self, record_id: str, fields: dict) -> PurchaseRecord:
         records = self._load()
         for i, rec in enumerate(records):
             if rec.id == record_id:
@@ -157,10 +199,50 @@ class PurchaseStore:
         raise KeyError(record_id)
 
     def remove(self, record_id: str) -> PurchaseRecord:
-        records = self._load()
-        for i, rec in enumerate(records):
-            if rec.id == record_id:
-                del records[i]
-                self._save(records)
-                return rec
+        with _LOCK:
+            records = self._load()
+            for i, rec in enumerate(records):
+                if rec.id == record_id:
+                    del records[i]
+                    self._save(records)
+                    return rec
         raise KeyError(record_id)
+
+    def _change_receipt(
+        self, record_id: str, info: ReceiptInfo | None
+    ) -> tuple[PurchaseRecord, ReceiptInfo | None]:
+        """Put `info` (or None) on a purchase. Returns the new record and the old info."""
+        with _LOCK:
+            records = self._load()  # a damaged file raises here, before anything is written
+            for i, rec in enumerate(records):
+                if rec.id == record_id:
+                    records[i] = rec.model_copy(update={"receipt": info})
+                    self._save(records)
+                    return records[i], rec.receipt
+        raise KeyError(record_id)
+
+    def set_receipt(
+        self, record_id: str, info: ReceiptInfo
+    ) -> tuple[PurchaseRecord, ReceiptInfo | None]:
+        return self._change_receipt(record_id, info)
+
+    def clear_receipt(self, record_id: str) -> tuple[PurchaseRecord, ReceiptInfo | None]:
+        return self._change_receipt(record_id, None)
+
+
+def public_record(record: PurchaseRecord, receipts: "ReceiptStore | None") -> dict:
+    """The purchase as sent to the browser: price text added, stored file name hidden."""
+    data = record.model_dump()
+    data["price_display"] = format_price(record.price, record.currency)
+    info = record.receipt
+    if info is None:
+        data["receipt"] = None
+    else:
+        data["receipt"] = {
+            "original_name": info.original_name,
+            "content_type": info.content_type,
+            "size": info.size,
+            "uploaded_at": info.uploaded_at,
+            "available": receipts is not None and receipts.exists(info.stored_name),
+        }
+    return data

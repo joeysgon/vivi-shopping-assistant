@@ -62,6 +62,14 @@ export function formatKr(number) {
   return (n < 0 ? "-" : "") + grouped + (dec ? "," + dec : "") + "\u00a0kr";
 }
 
+// File size for people: "820 KB" (whole KB, at least 1) or "1.2 MB" ("1,2 MB" in Norwegian).
+export function formatSize(bytes) {
+  const n = Math.max(0, Number(bytes) || 0);
+  if (n < 1024 * 1024) return Math.max(1, Math.round(n / 1024)) + " KB";
+  const mb = (n / (1024 * 1024)).toFixed(1);
+  return (getLang() === "no" ? mb.replace(".", ",") : mb) + " MB";
+}
+
 export function priorityWord(value) {
   return t("priority_" + value);
 }

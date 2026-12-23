@@ -34,8 +34,9 @@ def test_no_forbidden_dom_apis(name):
 @pytest.mark.parametrize("name", FILES)
 def test_no_file_input_or_receipt(name):
     source = (VIEWS / name).read_text(encoding="utf-8").lower()
-    assert '"file"' not in source
-    assert "receipt" not in source
+    assert '"file"' not in source  # file pickers live in components.js only
+    if name != "purchases.js":  # Purchases now shows receipts (receipt vault)
+        assert "receipt" not in source
 
 
 @pytest.mark.parametrize("name", FILES)

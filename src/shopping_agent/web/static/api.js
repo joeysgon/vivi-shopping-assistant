@@ -19,6 +19,11 @@ async function request(method, path, body) {
     options.headers["Content-Type"] = "application/json";
     options.body = JSON.stringify(body);
   }
+  return send(path, options);
+}
+
+// Sends the request and returns parsed JSON, or throws ApiError.
+async function send(path, options) {
   let response;
   try {
     response = await fetch(path, options);
@@ -44,6 +49,19 @@ async function request(method, path, body) {
     );
   }
   return data;
+}
+
+// Upload a File as the raw request body (used for receipts).
+export async function apiUpload(path, file) {
+  return send(path, {
+    method: "PUT",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": file.type || "application/octet-stream",
+      "X-Receipt-Filename": encodeURIComponent(file.name || ""),
+    },
+    body: file,
+  });
 }
 
 export const apiGet = (path) => request("GET", path);

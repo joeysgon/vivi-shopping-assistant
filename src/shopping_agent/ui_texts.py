@@ -248,6 +248,26 @@ EN_UI = {
     "theme_to_dark": "Switch to dark mode",
     "theme_to_light": "Switch to light mode",
     # --- end theme block ---
+    # --- receipts ---
+    "receipt_saved": "Receipt saved",
+    "receipt_missing_badge": "Receipt file missing",
+    "receipt_panel_label": "Receipt",
+    "btn_add_receipt": "Add receipt",
+    "btn_replace_receipt": "Replace receipt",
+    "btn_add_receipt_again": "Add receipt again",
+    "btn_view_receipt": "View receipt",
+    "btn_download_receipt": "Download receipt",
+    "btn_delete_receipt": "Delete receipt",
+    "confirm_delete_receipt": "Delete this receipt? The purchase stays in your list.",
+    "receipt_hint": "PDF, JPG, PNG or WebP, up to {mb} MB.",
+    "receipt_uploading": "Uploading receipt...",
+    "receipt_missing_text": "The receipt file could not be found. You can add it again.",
+    "receipt_add_prompt_title": "Add your receipt?",
+    "receipt_add_prompt_text": "Keep the receipt with this purchase so you can find it later.",
+    "btn_not_now": "Not now",
+    "home_add_receipt": "Add receipt",
+    "confirm_remove_purchase_with_receipt": "Delete this purchase? The receipt is deleted too.",
+    # --- end receipts block ---
 }
 
 # --- Norwegian (bokmål) ---
@@ -474,6 +494,26 @@ NO_UI = {
     "theme_to_dark": "Bytt til mørk modus",
     "theme_to_light": "Bytt til lys modus",
     # --- end theme block ---
+    # --- receipts ---
+    "receipt_saved": "Kvittering lagret",
+    "receipt_missing_badge": "Kvitteringsfilen mangler",
+    "receipt_panel_label": "Kvittering",
+    "btn_add_receipt": "Legg til kvittering",
+    "btn_replace_receipt": "Bytt kvittering",
+    "btn_add_receipt_again": "Legg til kvittering på nytt",
+    "btn_view_receipt": "Vis kvittering",
+    "btn_download_receipt": "Last ned kvittering",
+    "btn_delete_receipt": "Slett kvittering",
+    "confirm_delete_receipt": "Slette denne kvitteringen? Kjøpet blir stående i listen din.",
+    "receipt_hint": "PDF, JPG, PNG eller WebP, opptil {mb} MB.",
+    "receipt_uploading": "Laster opp kvittering ...",
+    "receipt_missing_text": "Fant ikke kvitteringsfilen. Du kan legge den til på nytt.",
+    "receipt_add_prompt_title": "Legge til kvitteringen?",
+    "receipt_add_prompt_text": "Ta vare på kvitteringen sammen med kjøpet, så finner du den senere.",
+    "btn_not_now": "Ikke nå",
+    "home_add_receipt": "Legg til kvittering",
+    "confirm_remove_purchase_with_receipt": "Slette dette kjøpet? Kvitteringen blir også slettet.",
+    # --- end receipts block ---
 }
 
 _UI = {"en": EN_UI, "no": NO_UI}

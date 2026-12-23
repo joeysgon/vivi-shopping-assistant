@@ -10,13 +10,14 @@ Every step started with a written spec before any code:
 2. **Design:** how it is built, including the "correctness properties" that tests check.
 3. **Tasks:** a step-by-step build list. Kiro ran the tasks one by one and tested each step.
 
-All three specs are in [`.kiro/specs`](../.kiro/specs):
+All four specs are in [`.kiro/specs`](../.kiro/specs):
 
 | Spec | What it built |
 |---|---|
 | [`shopping-assistant-mvp`](../.kiro/specs/shopping-assistant-mvp) | The terminal app: wishlist, AI research of Norwegian stores, 3+ alternatives, budget fit, recommendation |
 | [`shopping-dashboard-ui`](../.kiro/specs/shopping-dashboard-ui) | The local web dashboard: Home, Wishlist, Item page, Purchases, Watch, Assistant chat |
 | [`vivi-ui-update`](../.kiro/specs/vivi-ui-update) | The Vivi name and logo, light and dark theme, actions on every product card, buying an alternative |
+| [`receipt-vault`](../.kiro/specs/receipt-vault) | Receipt upload for purchases: add, view, download, replace and delete, stored only on your computer |
 
 The UI/UX plan written before the dashboard is in [`ui-ux-plan.md`](ui-ux-plan.md).
 
@@ -27,6 +28,7 @@ The UI/UX plan written before the dashboard is in [`ui-ux-plan.md`](ui-ux-plan.m
 3. **Speed and øre prices (Update 2).** One run took 20 minutes. Fix: a time limit, a cap on searches and page reads, and progress lines. Prices with øre (7 669,90) are now confirmed. The same research then took about 2 minutes.
 4. **Web dashboard.** A local web app on top of the same engine. Code, not the AI, calculates verdicts and totals. The chat has no tools, so it can only use saved data and never buys anything.
 5. **Vivi update.** Name and logo, light and dark theme, language buttons under the Assistant tab, an action row on every product card, and any alternative can be marked as purchased.
+6. **Receipts.** Each purchase can keep one receipt (PDF, JPG, PNG or WebP, up to 10 MB). The file type is decided from the file's first bytes, never from its name. Files stay in `data/receipts/` on the user's computer, are never sent to the AI and are never pushed to GitHub. A purchase can show "Receipt saved" or "Receipt file missing", and the receipt can be viewed, downloaded, replaced and deleted.
 
 ## Design rules that stayed the same
 
@@ -41,4 +43,4 @@ About 580 automatic tests, including property-based tests with [Hypothesis](http
 
 ## Planned next
 
-Daily price monitoring and price history, "buy now or wait" advice, notifications, receipt upload, manuals and YouTube help, and deployment on Amazon Bedrock AgentCore.
+Daily price monitoring and price history, "buy now or wait" advice, notifications, AI reading and search of receipts, manuals and YouTube help, and deployment on Amazon Bedrock AgentCore.

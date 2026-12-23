@@ -10,7 +10,7 @@ Vivi was built step by step with Kiro spec-driven development: requirements, the
 
 - [How Vivi was built](docs/how-it-was-built.md): the steps, the fixes after each live test, and the design rules.
 - [UI/UX plan](docs/ui-ux-plan.md): the dashboard design written before it was built.
-- [The three specs](.kiro/specs): `shopping-assistant-mvp`, `shopping-dashboard-ui` and `vivi-ui-update`, each with requirements, design and tasks.
+- [The three specs](.kiro/specs): `shopping-assistant-mvp`, `shopping-dashboard-ui`, `vivi-ui-update` and `receipt-vault`, each with requirements, design and tasks.
 
 ## 1. Set up the project
 
@@ -78,6 +78,7 @@ All settings are optional:
 | `RESEARCH_MAX_PAGE_READS` | Most store pages read in one run | `20` |
 | `RESEARCH_MAX_SEARCHES` | Most web searches in one run | `25` |
 | `DASHBOARD_PORT` | Port of the web dashboard | `8000` |
+| `RECEIPT_MAX_MB` | Biggest receipt file in MB (whole number above 0) | `10` |
 
 The three `RESEARCH_` settings keep a run short and cheap. Use whole numbers above 0. An empty or invalid value uses the default.
 
@@ -123,7 +124,7 @@ Then open <http://127.0.0.1:8000> in your browser. Stop it with `Ctrl+C`.
 | **Add item** | Three steps: what and where (name, link), how much (budget, requirements), when (priority, timeline). Mistakes are shown next to the field and your answers are kept. After saving you can start research. |
 | **Wishlist** | All your items with their verdict. You can sort by priority or by date added. |
 | **Item page** | The verdict, the saved prices, **Option cards** (an action row on top of each, tap one for details, and the store button opens the store page in a new tab), your requirements and the recommendation last. You can press **Research** (progress lines show while it works). See "Product cards and the action row" below. |
-| **Purchases** | Everything you bought, with totals per year, search and a store filter. You can correct or delete a purchase. Marking an item as purchased asks for store, price and date. Receipt upload does not exist yet. |
+| **Purchases** | Everything you bought, with totals per year, search and a store filter. You can correct or delete a purchase. Marking an item as purchased asks for store, price and date. Each purchase can keep a receipt (see "Receipts" below). |
 | **Watch** | Shows your items and the date of their last report. Automatic price monitoring is planned for a later version. |
 | **Assistant** | A chat that answers only from your saved wishlist, reports and purchases. It never buys anything. It starts new research only after you press the **Research now** button it offers. |
 
@@ -139,6 +140,31 @@ Every product card on the Item page (your own product and every alternative) has
 - **Remove** on an alternative only hides it (after you confirm). A note on the page says how many are hidden, and **Show hidden options** brings them back. Hidden options are ignored in the verdict. **Remove** on your own product deletes the whole item.
 
 Every card also keeps **Open in store** and the details button.
+
+### Receipts
+
+You can keep one receipt for each purchase.
+
+- **Add:** right after **Mark as purchased**, Vivi asks "Add your receipt?". Press **Add receipt** and choose the file, or press **Not now**. You can also add it later: on the **Purchases** screen or on the **Item page** of a bought item, press **Add receipt**. On Home, the link **Add receipt** on a purchase takes you to the right place.
+- **View:** press **View receipt**. The file opens in a new tab.
+- **Download:** press **Download receipt**.
+- **Replace:** press **Replace receipt** and choose another file. The old file is removed.
+- **Delete:** press **Delete receipt** and confirm. The purchase stays in your list. Deleting a purchase also deletes its receipt.
+
+Allowed types: **PDF, JPG, PNG and WebP**. HEIC photos (the iPhone default) are not accepted: take a screenshot of the receipt or save the photo as JPG first. Vivi checks what the file really is, not only its name.
+
+The size limit is **10 MB**. To change it, set `RECEIPT_MAX_MB` in `.env`.
+
+The files stay in `data/receipts/` on your computer. They are never sent to the AI and are never pushed to GitHub (`data/` is ignored by git). If a file disappears from that folder, the purchase shows "Receipt file missing" and you can add it again.
+
+Browser checklist for receipts:
+
+1. Mark an item as purchased and add a **PDF** receipt. Then add a **photo** (JPG or PNG) to another purchase.
+2. Press **View receipt** (new tab) and **Download receipt**.
+3. **Replace** a receipt, then **Delete** one.
+4. Delete a purchase that has a receipt. The confirmation should say the receipt is deleted too.
+5. Try a wrong file type (for example a `.txt` file). You should see a clear message and nothing is saved.
+6. Check Purchases, an Item page and Home in English and Norwegian, in light and dark.
 
 ### Theme (light and dark)
 
@@ -312,11 +338,11 @@ Search uses the free `ddgs` package. It needs no API key. No paid service will b
 - Daily price monitoring
 - Price history and "buy now or wait" advice
 - Notifications
-- Receipts
+- AI reading of receipts (receipt upload itself is done)
+- Receipt search
 - Manuals and YouTube help
 - Deployment on AWS AgentCore
 - Watch screen with automatic monitoring
-- Receipt upload for purchases
 
 ## Troubleshooting
 

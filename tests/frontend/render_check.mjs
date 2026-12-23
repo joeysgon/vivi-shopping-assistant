@@ -9,7 +9,7 @@
 // Exit code 0 = all good, 1 = at least one problem (printed).
 import { createRequire } from "node:module";
 import { register } from "node:module";
-import { writeFileSync, readFileSync } from "node:fs";
+import { writeFileSync, readFileSync, readdirSync, unlinkSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import path from "node:path";
 
@@ -291,6 +291,203 @@ async function runScreens(lang, theme, ids, texts, rawKeys) {
   }
 }
 
+// ----- receipts: Purchases, Item and Home with no receipt, a receipt and a missing file -----
+const RECEIPTS_DIR = path.join(path.dirname(REPORTS_PATH), "receipts");
+if (!RECEIPTS_DIR.startsWith("/tmp/")) { console.error("Receipts folder must be in /tmp"); process.exit(2); }
+// A real 1x1 PNG and a minimal PDF.
+const PNG_BYTES = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+const PDF_BYTES = Buffer.from("%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n");
+
+async function putReceipt(id, bytes, mime, name) {
+  const res = await realFetch(BASE_URL + "/api/purchases/" + id + "/receipt", {
+    method: "PUT", headers: { "Content-Type": mime, "X-Receipt-Filename": encodeURIComponent(name) }, body: bytes,
+  });
+  if (!res.ok) throw new Error("PUT receipt -> " + res.status + " " + await res.text());
+}
+async function dropReceipt(id) {
+  const res = await realFetch(BASE_URL + "/api/purchases/" + id + "/receipt", { method: "DELETE" });
+  if (!res.ok && res.status !== 404) throw new Error("DELETE receipt -> " + res.status);
+}
+function removeStoredFiles() {
+  for (const f of readdirSync(RECEIPTS_DIR)) unlinkSync(path.join(RECEIPTS_DIR, f));
+}
+
+const receiptChips = (scope, texts) => [...scope.querySelectorAll(".chip")].filter((c) =>
+  c.textContent.includes(texts.receipt_saved) || c.textContent.includes(texts.receipt_missing_badge));
+const buttonTexts = (scope) => [...scope.querySelectorAll("button, a.btn")].map((b) => b.textContent.trim());
+
+// state: "none" | "saved" | "missing". scope = the card, the item page or the Home row.
+function checkReceiptState(label, scope, texts, state, id, name, panelWanted) {
+  const chips = receiptChips(scope, texts);
+  const labels = buttonTexts(scope);
+  const has = (text) => labels.includes(text);
+  const home = !panelWanted;
+  if (state === "none") {
+    if (chips.length) report(label + ": a receipt badge is shown without a receipt");
+    if (home) {
+      const link = [...scope.querySelectorAll("a")].find((a) => a.textContent.trim() === texts.home_add_receipt);
+      if (!link) report(label + ": Home 'Add receipt' link missing");
+      else if (link.getAttribute("href") !== "#/purchases?receipt=" + id) report(label + ": Home link href is " + link.getAttribute("href"));
+    } else {
+      if (!has(texts.btn_add_receipt)) report(label + ": 'Add receipt' control missing");
+      if (has(texts.btn_view_receipt) || has(texts.btn_delete_receipt)) report(label + ": view or delete shown without a receipt");
+    }
+    return;
+  }
+  if (state === "saved") {
+    if (chips.length !== 1 || !chips[0].textContent.includes(texts.receipt_saved) || !/[✓]/.test(chips[0].textContent)) {
+      report(label + ": 'Receipt saved' badge with icon and word missing (" + JSON.stringify(chips.map((c) => c.textContent)) + ")");
+    }
+    if (home) {
+      if (has(texts.home_add_receipt)) report(label + ": Home still shows 'Add receipt' with a receipt");
+      return;
+    }
+    if (!scope.textContent.includes(name)) report(label + ": original file name '" + name + "' not shown as text");
+    const view = [...scope.querySelectorAll("a")].find((a) => a.textContent.trim() === texts.btn_view_receipt);
+    const down = [...scope.querySelectorAll("a")].find((a) => a.textContent.trim() === texts.btn_download_receipt);
+    if (!view) report(label + ": View link missing");
+    else {
+      if (view.getAttribute("target") !== "_blank") report(label + ": View link target is " + view.getAttribute("target"));
+      const rel = (view.getAttribute("rel") || "").split(/\s+/);
+      if (!rel.includes("noopener") || !rel.includes("noreferrer")) report(label + ": View link rel is " + view.getAttribute("rel"));
+      if (view.getAttribute("href") !== "/api/purchases/" + id + "/receipt") report(label + ": View href is " + view.getAttribute("href"));
+    }
+    if (!down) report(label + ": Download link missing");
+    else {
+      if (!down.hasAttribute("download")) report(label + ": Download link has no download attribute");
+      if (!(down.getAttribute("href") || "").endsWith("?download=1")) report(label + ": Download href is " + down.getAttribute("href"));
+    }
+    if (!has(texts.btn_replace_receipt)) report(label + ": Replace control missing");
+    if (!has(texts.btn_delete_receipt)) report(label + ": Delete control missing");
+    return;
+  }
+  // missing
+  if (chips.length !== 1 || !chips[0].textContent.includes(texts.receipt_missing_badge)) report(label + ": missing-file badge not shown");
+  if (home) return;
+  if (!has(texts.btn_add_receipt_again)) report(label + ": 'Add receipt again' missing");
+  if (has(texts.btn_view_receipt) || has(texts.btn_download_receipt)) report(label + ": view or download shown for a missing file");
+  if (!scope.textContent.includes(texts.receipt_missing_text)) report(label + ": missing-file text not shown");
+}
+
+async function drawScreen(lang, theme, file, id, query, hash) {
+  makeBrowser(hash, theme);
+  const view = await importStatic(file);
+  const container = document.createElement("main");
+  document.body.appendChild(container);
+  const cleanup = await view.render(container, { id, query: new URLSearchParams(query) });
+  await settle(container);
+  return { container, cleanup };
+}
+
+async function receiptScreens(lang, theme, ids, texts, rawKeys, state, recId, name) {
+  const tag = lang + "/" + theme + " receipt:" + state;
+  // Purchases
+  let { container, cleanup } = await drawScreen(lang, theme, "views/purchases.js", null, "", "#/purchases");
+  checkText(tag + " #/purchases", container.textContent, rawKeys);
+  const li = [...container.querySelectorAll("li")].find((x) => x.querySelector("h3") && x.querySelector("h3").textContent === "Alt C");
+  if (!li) report(tag + " #/purchases: purchase card missing");
+  else checkReceiptState(tag + " #/purchases", li, texts, state, recId, name, true);
+  if (typeof cleanup === "function") cleanup();
+  // Item page
+  ({ container, cleanup } = await drawScreen(lang, theme, "views/item.js", ids.c, "", "#/item/" + ids.c));
+  checkText(tag + " #/item/bought", container.textContent, rawKeys);
+  const panel = container.querySelector(".receipt-panel");
+  if (!panel) report(tag + " #/item/bought: receipt panel missing");
+  else checkReceiptState(tag + " #/item/bought", container, texts, state, recId, name, true);
+  if (typeof cleanup === "function") cleanup();
+  // Home
+  ({ container, cleanup } = await drawScreen(lang, theme, "views/home.js", null, "", "#/home"));
+  checkText(tag + " #/home", container.textContent, rawKeys);
+  const row = [...container.querySelectorAll("li.card")].find((x) => x.querySelector("h3") && x.querySelector("h3").textContent === "Alt C");
+  if (!row) report(tag + " #/home: purchase row missing");
+  else checkReceiptState(tag + " #/home", row, texts, state, recId, name, false);
+  if (typeof cleanup === "function") cleanup();
+  console.log("ok   " + tag + " (Purchases, Item, Home)");
+}
+
+async function receiptPrompt(lang, theme, texts, rawKeys, recId) {
+  const tag = lang + "/" + theme + " receipt prompt";
+  let { container } = await drawScreen(lang, theme, "views/purchases.js", null, "receipt=" + recId, "#/purchases?receipt=" + recId);
+  checkText(tag, container.textContent, rawKeys);
+  const title = [...container.querySelectorAll("h2")].find((h) => h.textContent === texts.receipt_add_prompt_title);
+  if (!title) return report(tag + ": 'Add your receipt?' card missing");
+  const card = title.closest(".card");
+  if (!card.textContent.includes(texts.receipt_add_prompt_text)) report(tag + ": prompt text missing");
+  if (!card.textContent.includes("Alt C")) report(tag + ": prompt does not name the product");
+  if (![...card.querySelectorAll("button")].some((b) => b.textContent.trim() === texts.btn_add_receipt)) report(tag + ": prompt has no 'Add receipt' control");
+  const notNow = [...card.querySelectorAll("button")].find((b) => b.textContent.trim() === texts.btn_not_now);
+  if (!notNow) return report(tag + ": 'Not now' missing");
+  notNow.click();
+  if (location.hash !== "#/purchases") report(tag + ": 'Not now' left hash " + location.hash);
+  // A wrong id shows no card.
+  ({ container } = await drawScreen(lang, theme, "views/purchases.js", null, "receipt=nope", "#/purchases?receipt=nope"));
+  if ([...container.querySelectorAll("h2")].some((h) => h.textContent === texts.receipt_add_prompt_title)) report(tag + ": card shown for an unknown id");
+  console.log("ok   " + tag);
+}
+
+let routesChecked = false;
+async function receiptRoutes(recId) {
+  const url = BASE_URL + "/api/purchases/" + recId + "/receipt";
+  const get = (suffix, init) => realFetch(url + suffix, init);
+  const cases = [
+    ["png", PNG_BYTES, "image/png", "shop receipt.png"],
+    ["pdf", PDF_BYTES, "application/pdf", "kvittering æøå.pdf"],
+  ];
+  for (const [kind, bytes, mime, name] of cases) {
+    await putReceipt(recId, bytes, mime, name);
+    const inline = await get("");
+    const down = await get("?download=1");
+    const body = Buffer.from(await inline.arrayBuffer());
+    if (inline.status !== 200) report("routes " + kind + ": inline status " + inline.status);
+    if (inline.headers.get("content-type") !== mime) report("routes " + kind + ": content-type " + inline.headers.get("content-type"));
+    if (!(inline.headers.get("content-disposition") || "").startsWith("inline;")) report("routes " + kind + ": inline disposition " + inline.headers.get("content-disposition"));
+    if (inline.headers.get("x-content-type-options") !== "nosniff") report("routes " + kind + ": nosniff missing (inline)");
+    if (!body.equals(bytes)) report("routes " + kind + ": downloaded bytes differ");
+    if (kind === "png" && !(inline.headers.get("content-security-policy") || "").includes("default-src 'none'")) report("routes png: CSP missing");
+    if (down.status !== 200) report("routes " + kind + ": download status " + down.status);
+    if (!(down.headers.get("content-disposition") || "").startsWith("attachment;")) report("routes " + kind + ": attachment disposition " + down.headers.get("content-disposition"));
+    if (down.headers.get("x-content-type-options") !== "nosniff") report("routes " + kind + ": nosniff missing (attachment)");
+    await down.arrayBuffer();
+  }
+  // Wrong content is refused, whatever the name says.
+  const bad = await realFetch(url, { method: "PUT", headers: { "Content-Type": "image/png", "X-Receipt-Filename": "x.png" }, body: "<html><script>1</script></html>" });
+  if (bad.status !== 415) report("routes: HTML renamed .png gave " + bad.status + " (wanted 415)");
+  const foreign = await realFetch(url, { method: "DELETE", headers: { Origin: "http://evil.example" } });
+  if (foreign.status !== 403) report("routes: foreign Origin gave " + foreign.status + " (wanted 403)");
+  removeStoredFiles();
+  const gone = await get("");
+  const goneBody = await gone.json().catch(() => ({}));
+  if (gone.status !== 404) report("routes: missing file status " + gone.status);
+  if (JSON.stringify(goneBody).includes("stored_name")) report("routes: error body leaks stored_name");
+  await dropReceipt(recId);
+  const none = await get("");
+  if (none.status !== 404) report("routes: no receipt status " + none.status);
+  await none.arrayBuffer();
+  console.log("ok   receipt routes (inline, attachment, nosniff, 415, 403, 404)");
+}
+
+async function receiptPhase(lang, theme, ids, texts, rawKeys) {
+  try {
+    const purchases = await api("GET", "/api/purchases");
+    const recId = (purchases.records.find((r) => r.item_id === ids.c) || {}).id;
+    if (!recId) return report("receipts: purchase record not found");
+    await dropReceipt(recId);
+    if (!routesChecked) { routesChecked = true; await receiptRoutes(recId); }
+    await receiptScreens(lang, theme, ids, texts, rawKeys, "none", recId, "");
+    await receiptPrompt(lang, theme, texts, rawKeys, recId);
+    const names = { png: "kjøp-bilde.png", pdf: "kvittering-" + lang + ".pdf" };
+    await putReceipt(recId, PNG_BYTES, "image/png", names.png);
+    await receiptScreens(lang, theme, ids, texts, rawKeys, "saved", recId, names.png);
+    await putReceipt(recId, PDF_BYTES, "application/pdf", names.pdf); // replace
+    await receiptScreens(lang, theme, ids, texts, rawKeys, "saved", recId, names.pdf);
+    removeStoredFiles();
+    await receiptScreens(lang, theme, ids, texts, rawKeys, "missing", recId, names.pdf);
+    await dropReceipt(recId);
+  } catch (error) {
+    report("receipts " + lang + "/" + theme + ": threw " + (error && error.stack ? error.stack.split("\n").slice(0, 3).join(" | ") : error));
+  }
+}
+
 // ----- the real app.js frame: header and nav -----
 let frameRun = 0;
 async function frameCheck(lang, theme, texts, rawKeys) {
@@ -347,6 +544,7 @@ try {
     const { texts, rawKeys } = await lang(code);
     for (const theme of THEMES) {
       await runScreens(code, theme, ids, texts, rawKeys);
+      await receiptPhase(code, theme, ids, texts, rawKeys);
       await frameCheck(code, theme, texts, rawKeys);
     }
   }

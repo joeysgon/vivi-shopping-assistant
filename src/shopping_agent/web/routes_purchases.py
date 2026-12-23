@@ -11,7 +11,7 @@ from fastapi import APIRouter, Request
 from pydantic import BaseModel
 
 from shopping_agent import summary, texts
-from shopping_agent.purchase_store import PurchaseValidationError, validate_purchase
+from shopping_agent.purchase_store import PurchaseValidationError, public_record, validate_purchase
 from shopping_agent.report import effective_price, format_price
 from shopping_agent.verdict import is_stale
 from shopping_agent.web.app import get_state
@@ -67,8 +67,18 @@ def _record_not_found():
     return error_response(404, "not_found", texts.PURCHASE_RECORD_NOT_FOUND)
 
 
-def _add_display(record: dict) -> dict:
+def _add_display(record: dict, receipts) -> dict:
+    """Add price_display and swap the stored receipt info for the public one (no stored_name)."""
     record["price_display"] = format_price(record["price"], record.get("currency", "NOK"))
+    info = record.get("receipt")
+    if info is not None:
+        record["receipt"] = {
+            "original_name": info["original_name"],
+            "content_type": info["content_type"],
+            "size": info["size"],
+            "uploaded_at": info["uploaded_at"],
+            "available": receipts.exists(info["stored_name"]),
+        }
     return record
 
 
@@ -92,7 +102,7 @@ def get_home(request: Request):
         entry["budget_display"] = format_price(entry["budget"], entry["currency"])
     purchased = data["purchased"]
     for record in purchased["recent"]:
-        _add_display(record)
+        _add_display(record, state.receipts)
     purchased["year_total_display"] = format_price(
         purchased["year_total"], purchased.get("currency", "NOK")
     )
@@ -184,7 +194,7 @@ def create_purchase(item_id: str, body: PurchaseBody, request: Request):
         product_link=product_link, option_index=option_index,
     )
     state.wishlist.set_status(item.id, "purchased")
-    return _add_display(record.model_dump())
+    return public_record(record, state.receipts)
 
 
 @router.get("/api/purchases")
@@ -192,7 +202,7 @@ def list_purchases(request: Request, q: str = "", store: str = ""):
     state = get_state(request)
     data = summary.purchases_view(state.purchases.all(), search=q, store=store)
     for record in data["records"]:
-        _add_display(record)
+        _add_display(record, state.receipts)
     data["totals_display"] = {
         year: format_price(total, "NOK") for year, total in data["totals_by_year"].items()
     }
@@ -211,7 +221,7 @@ def edit_purchase(record_id: str, body: PurchaseBody, request: Request):
         return _field_error(exc)
     except KeyError:
         return _record_not_found()
-    return _add_display(record.model_dump())
+    return public_record(record, state.receipts)
 
 
 @router.delete("/api/purchases/{record_id}")
@@ -225,4 +235,9 @@ def delete_purchase(record_id: str, request: Request):
         state.wishlist.set_status(record.item_id, "active")
     except ItemNotFoundError:
         pass  # the item was removed from the wishlist: only the record is deleted
+    if record.receipt is not None:  # the receipt file goes with the purchase
+        try:
+            state.receipts.delete(record.receipt.stored_name)
+        except (OSError, ValueError):
+            pass
     return {"deleted": record_id}

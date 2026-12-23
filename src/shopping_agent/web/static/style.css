@@ -218,6 +218,13 @@ main:focus { outline: none; }
 .dialog::backdrop { background: rgba(17, 24, 39, 0.5); }
 .dialog-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: flex-end; margin-top: 16px; }
 
+/* Receipt panel */
+.receipt-panel { display: grid; gap: 8px; margin-top: 8px; }
+.receipt-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.receipt-meta { color: var(--muted); margin: 0; overflow-wrap: anywhere; }
+.receipt-pick, .receipt-input { min-height: 44px; }
+.receipt-actions a.btn { display: inline-flex; align-items: center; text-decoration: none; }
+.receipt-pick:focus-visible, .receipt-input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 /* Never scroll sideways */
 img, svg, table { max-width: 100%; }
 .card, .option-card { overflow-wrap: anywhere; }

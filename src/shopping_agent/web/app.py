@@ -11,13 +11,14 @@ from fastapi.staticfiles import StaticFiles
 from shopping_agent import preferences, texts
 from shopping_agent.config import Settings, load_settings
 from shopping_agent.purchase_store import PurchaseStore
+from shopping_agent.receipt_store import ReceiptStore
 from shopping_agent.report_store import ReportStore
 from shopping_agent.web.errors import register_error_handlers
 from shopping_agent.web.security import LocalOnlyMiddleware
 from shopping_agent.wishlist_store import WishlistStore
 
 STATIC_DIR = Path(__file__).parent / "static"
-ROUTER_MODULES = ("routes_misc", "routes_wishlist", "routes_research", "routes_purchases")
+ROUTER_MODULES = ("routes_misc", "routes_wishlist", "routes_research", "routes_purchases", "routes_receipts")
 
 
 @dataclass
@@ -28,6 +29,7 @@ class AppState:
     wishlist: WishlistStore
     reports: ReportStore
     purchases: PurchaseStore
+    receipts: ReceiptStore
     preferences_path: Path
     jobs: Any = None
     chat_agent_factory: Any = None
@@ -62,6 +64,7 @@ def create_app(settings: Settings | None = None, data_dir=None) -> FastAPI:
         wishlist=WishlistStore(wishlist_path),
         reports=ReportStore(folder / "reports.json"),
         purchases=PurchaseStore(folder / "purchases.json"),
+        receipts=ReceiptStore(folder / "receipts"),
         preferences_path=folder / "preferences.json"
         if data_dir is not None
         else preferences.preferences_path(wishlist_path),

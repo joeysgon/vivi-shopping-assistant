@@ -7,6 +7,7 @@ from fastapi import APIRouter, Request
 from pydantic import BaseModel
 
 from shopping_agent import texts, ui_texts, validation
+from shopping_agent.purchase_store import public_record
 from shopping_agent.report import budget_fit, effective_price, format_price
 from shopping_agent.summary import sort_items
 from shopping_agent.verdict import compute_verdict, is_stale, report_age_days
@@ -88,9 +89,7 @@ def _latest_purchase(state, item) -> dict | None:
     if not records:
         return None
     latest = max(records, key=lambda r: r.created_at)  # newest by created_at
-    data = latest.model_dump()
-    data["price_display"] = format_price(latest.price, latest.currency)
-    return data
+    return public_record(latest, state.receipts)  # no stored file name
 
 
 def _item_json(item, report, now, purchase=None) -> dict:

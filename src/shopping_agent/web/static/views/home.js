@@ -6,7 +6,7 @@ import { apiGet } from "/api.js";
 import { t, priorityWord } from "/i18n.js";
 import {
   card, sectionTitle, logo, loadingBox, errorBox, verdictBadge, reasonText,
-  priceLabelText,
+  priceLabelText, receiptBadge,
 } from "/components.js";
 
 // Load the small CSS file for the welcome logo (only once).
@@ -69,7 +69,14 @@ function purchaseRow(record) {
   return el("li", { class: "card" },
     el("h3", { text: record.product_name }),
     el("p", { class: "muted", text: record.store_name + " · " + record.purchased_on }),
-    el("p", { text: record.price_display }));
+    el("p", { text: record.price_display }),
+    // Badge when a receipt exists, otherwise a link to add one on the Purchases screen.
+    record.receipt
+      ? receiptBadge(record)
+      : el("a", {
+        class: "btn btn-secondary", text: t("home_add_receipt"),
+        attrs: { href: "#/purchases?receipt=" + encodeURIComponent(record.id) },
+      }));
 }
 
 function purchasedSection(purchased) {

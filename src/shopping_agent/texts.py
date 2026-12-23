@@ -91,6 +91,13 @@ EN = {
     "ERR_OPTION_CANNOT_HIDE": "The product you are tracking cannot be hidden. Only alternatives can be hidden.",
     "DATA_FILE_ERROR": "A data file is damaged and could not be read. The file was left untouched: {detail}",
     "FORBIDDEN": "This request was refused. The dashboard only accepts requests from this computer.",
+    # --- receipts ---
+    "RECEIPT_TOO_LARGE": "The file is larger than {mb} MB.",
+    "RECEIPT_EMPTY": "The file is empty.",
+    "RECEIPT_BAD_TYPE": "Only PDF, JPG, PNG or WebP files can be added.",
+    "RECEIPT_NOT_FOUND": "This purchase has no receipt.",
+    "RECEIPT_MISSING": "The receipt file is missing. You can add it again.",
+    # --- end receipts ---
     # Welcome and help
     "WELCOME": (
         "Welcome to Vivi, your shopping assistant!\n"
@@ -218,6 +225,13 @@ NO = {
     "ERR_OPTION_CANNOT_HIDE": "Produktet du følger kan ikke skjules. Bare alternativer kan skjules.",
     "DATA_FILE_ERROR": "En datafil er skadet og kunne ikke leses. Filen er latt være urørt: {detail}",
     "FORBIDDEN": "Forespørselen ble avvist. Dashbordet godtar bare forespørsler fra denne datamaskinen.",
+    # --- receipts ---
+    "RECEIPT_TOO_LARGE": "Filen er større enn {mb} MB.",
+    "RECEIPT_EMPTY": "Filen er tom.",
+    "RECEIPT_BAD_TYPE": "Bare PDF-, JPG-, PNG- eller WebP-filer kan legges til.",
+    "RECEIPT_NOT_FOUND": "Dette kjøpet har ingen kvittering.",
+    "RECEIPT_MISSING": "Kvitteringsfilen mangler. Du kan legge den til igjen.",
+    # --- end receipts ---
     "WELCOME": (
         "Velkommen til Vivi, din shoppingassistent!\n"
         "Kommandoer:\n"

@@ -7,6 +7,7 @@ import { t, formatKr, priorityWord, timelineWord } from "/i18n.js";
 import {
   button, card, sectionTitle, errorBox, loadingBox, verdictBadge, reasonText,
   progressBar, priceLabelText, staleNote, formField, fieldError, confirmDialog,
+  receiptPanel,
 } from "/components.js";
 
 const PRIORITIES = ["Low", "Medium", "High"];
@@ -202,7 +203,9 @@ export async function render(container, params) {
     if (!p) return null;
     return card(
       el("p", { text: t("item_bought_line", { name: p.product_name || item.name, store: p.store_name || "", price: p.price_display || "" }) }),
-      p.product_link ? externalLink(p.product_link, t("btn_open_purchase_store"), "btn btn-secondary") : null);
+      p.product_link ? externalLink(p.product_link, t("btn_open_purchase_store"), "btn btn-secondary") : null,
+      // The panel shows the badge. After an upload or delete, load the item again to show the new state.
+      receiptPanel(p, () => load()));
   }
 
   // Note about hidden options, with the button that shows them again.
@@ -475,9 +478,10 @@ export async function render(container, params) {
         if (state.purchase.option_index !== null && state.purchase.option_index !== undefined) {
           body.option_index = state.purchase.option_index;
         }
-        await apiPost(apiPath + "/purchase", body);
+        const newRecord = await apiPost(apiPath + "/purchase", body);
         state.purchaseOpen = false; state.purchase = null; state.purchaseErrors = {}; state.purchaseMessage = "";
-        location.hash = "#/purchases";
+        // The Purchases screen then asks "Add your receipt?" for this new purchase.
+        location.hash = "#/purchases?receipt=" + encodeURIComponent(newRecord.id);
       } catch (error) {
         state.purchaseErrors = error.fields || {};
         state.purchaseMessage = Object.keys(state.purchaseErrors).length ? t("error_fix_fields") : error.message;

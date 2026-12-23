@@ -33,7 +33,7 @@ CONTRACT FOR VIEWS
      set location.hash instead.
 
 ROUTES
-  #/home (default)  #/wishlist  #/watch  #/purchases  #/assistant[?item=<id>]  #/add  #/item/<id>
+  #/home (default)  #/wishlist  #/watch  #/purchases[?receipt=<purchase id>]  #/assistant[?item=<id>]  #/add  #/item/<id>
   A view file that does not exist yet shows "This screen is not ready yet."
 
 SHARED WIDGETS (components.js)
