@@ -68,7 +68,7 @@ First the file store and the purchase record, then the routes, then the buttons 
     - No forbidden DOM functions; view and download links have `noopener noreferrer`; the file input has a label, the `accept` list and 44px height; `confirmDialog` before delete; `apiUpload` sends the file name only in the header; every text key exists in both languages; `formatSize` examples in both languages with Node (skipped without Node)
     - _Requirements: 3.1, 4.4, 5.6, 7.1, 7.3, 7.4_
 
-- [-] 5. Final checks, README and the local link
+- [x] 5. Final checks, README and the local link
   - Extend the Node render check: Purchases, Item and Home with no receipt, with a receipt and with a missing file, plus the `?receipt=` card, in both languages and both themes; upload a small real PNG and PDF through the API on the temp server
   - README: how to add, view, download, replace and delete a receipt, allowed types, the size limit and where the files are stored, plus a short browser checklist
   - Run `uv run pytest`; restart the dashboard on `http://127.0.0.1:8000` with your real data (viewing does not change it); report the link, the results and every changed file
